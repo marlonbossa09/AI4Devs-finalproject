@@ -2,6 +2,61 @@
 
 Este documento registra cómo se usó la IA para construir SMARTWORK: qué herramientas y modelos, con qué contexto, con qué prompts representativos y, sobre todo, **qué decisiones humanas aprobaron o corrigieron lo que propuso la IA**. Solo contiene lo que ocurrió realmente; lo que no puede verificarse desde este repositorio se marca como pendiente. No se adjunta la conversación completa: se conserva en el historial local de la herramienta.
 
+## Resumen ejecutivo: cinco flujos de trabajo representativos
+
+Resumen de **cómo se trabajó con IA** en SMARTWORK. Cada flujo remite a las entradas completas de este registro. **Herramienta principal: Claude Code**, con el modelo `claude-sonnet-5-5` (la inmensa mayoría de los mensajes; ver «Herramientas y modelos» en la sección 0). Los textos de los prompts son **resúmenes fieles (reconstrucción documental)**, salvo donde se indica «original». Los mensajes completos y las respuestas están en el historial local de la herramienta, que no forma parte del repositorio.
+
+| # | Flujo | Entradas del registro | Resultado principal |
+|---|---|---|---|
+| 1 | Descubrimiento, requisitos y PRD | Prompt 1, secciones 5 y 8 | Alcance, PRD, 33 historias y 301 criterios, con decisiones marcadas `[CONFIRMADO]`, `[PROPUESTO]` o `[ABIERTO]` |
+| 2 | Arquitectura y contratos | Prompts 2 y 3 | ADR-001 a ADR-003, modelo de datos (9 entidades, 39 reglas de integridad) y 35 contratos de API |
+| 3 | Implementación guiada por tickets SDD | Prompts 6, 8, 13 a 18, 24 a 26, 39 y 40 | M1 a M5 en commits por ticket, cada uno aprobado antes de pasar al siguiente |
+| 4 | Pruebas y corrección de defectos | Prompts 10, 17, 26 y 42 | Regresiones por módulo, matrices de trazabilidad y defectos encontrados y corregidos |
+| 5 | Despliegue y evaluación de IA | Prompts 32, 34, 43, 44 y 45 | Ollama evaluado, OpenRouter integrado, demostración en EC2 con Docker, Caddy y HTTPS |
+
+### Flujo 1 — Descubrimiento, requisitos y PRD
+
+- **Herramienta y modelo:** Claude Code en modo de planificación, `claude-sonnet-5-5`.
+- **Contexto proporcionado:** `CLAUDE.md` con la metodología (SDD), los estados de toda decisión y la prohibición de implementar lo no especificado; las plantillas del curso; las decisiones ya confirmadas y las abiertas (límites de lo retroactivo, alcance de la consulta entre equipos, condiciones de cierre).
+- **Prompt representativo (reconstrucción documental, Prompt 1):** actuar como arquitecto senior y analista funcional; el MVP tiene cinco funcionalidades; las decisiones abiertas **no deben convertirse en requisitos**; solo análisis y planificación, sin escribir archivos.
+- **Resultado:** un diagnóstico y un plan por fases; después, alcance y PRD escritos por pasos, con una **revisión adversarial** de doce aspectos sin modificar archivos.
+- **Decisiones y correcciones humanas:** se **rechazó el primer plan** porque trataba el proyecto como un ejercicio; se exigió un producto profesional e independiente; se aprobaron una a una las propuestas `PP-xx`.
+
+### Flujo 2 — Arquitectura y contratos
+
+- **Herramienta y modelo:** Claude Code, `claude-sonnet-5-5`, con agentes de lectura web para contrastar datos externos.
+- **Contexto proporcionado:** alcance y PRD aprobados; la experiencia previa de la persona responsable con Flutter, FastAPI, PostgreSQL, Git y Docker, sin suponerla en todo el equipo.
+- **Prompts representativos (reconstrucción documental, Prompts 2 y 3):** comparar opciones de stack y redactar un ADR **propuesto**; presentar la matriz completa de decisiones del modelo de datos («no inventes aprobaciones») y especificar los contratos «sin inventar reglas de negocio para completar un contrato».
+- **Resultado:** ADR-001 a ADR-003, arquitectura general, modelo de datos y contratos de M1 a M5.
+- **Decisiones y correcciones humanas:** aprobó el monolito modular y la autorización centralizada; **rechazó** el versionado de la planificación, la reubicación de avances y la edición del título; exigió que el acceso al servidor no equivaliera a autorización administrativa.
+### Flujo 3 — Implementación guiada por tickets SDD
+
+- **Herramienta y modelo:** Claude Code, `claude-sonnet-5-5`; subagentes de implementación en el rediseño final (uno por bloque de pantallas) y extensión de Chrome para validar en un navegador real.
+- **Contexto proporcionado:** contratos, historias y criterios, el plan de cada módulo, `CLAUDE.md` y las restricciones repetidas en cada mensaje (rama única, sin push ni merge, sin tocar el PostgreSQL compartido).
+- **Prompt representativo (reconstrucción documental, Prompt 8):** con las decisiones aprobadas, implementar por tickets en orden (estructura, backend, migraciones, autenticación, contratos, frontend, integración, pruebas), ejecutando las pruebas de cada ticket antes de continuar.
+- **Resultado:** M1 a M5 implementados con commits por ticket (sufijo `- EQ`), 18 migraciones, matrices de trazabilidad por módulo y un sistema visual unificado en Flutter.
+- **Decisiones y correcciones humanas:** autenticación real y prohibición de cualquier suplantación; aprobar cada ticket antes del siguiente («no avanzar sin autorización»); no ampliar el alcance para que coincidiera con la implementación.
+
+### Flujo 4 — Pruebas y corrección de defectos
+
+- **Herramienta y modelo:** Claude Code, `claude-sonnet-5-5`, con PostgreSQL desechable y Chrome real.
+- **Contexto proporcionado:** criterios de aceptación, matrices de trazabilidad y la regla de no declarar resultados no ejecutados.
+- **Prompt representativo (reconstrucción documental, Prompt 26):** una regresión general única por módulo, un recorrido real integral y revisión de accesibilidad, rendimiento, migraciones y seguridad, **sin reescribir requisitos aprobados para que coincidan con la implementación**.
+- **Resultado:** cifras de pruebas por módulo (backend 3139 superadas y 13 omitidas; Flutter 1062 superadas más las focalizadas posteriores) y recorridos reales.
+- **Defectos reales encontrados y corregidos (ejemplos, detalle en las secciones 8, 10 y 11):** la validación de aislamiento de las pruebas se endureció y se probó (Prompt 10); al perder la autorización, varias pantallas conservaban datos de una consulta anterior (M4-T9); el 2026-12-09, una regresión focalizada mostró que las rutas nuevas de gestión del equipo rompían la garantía de solo lectura de M4-05 (405) y se movieron a una ruta propia.
+- **Decisiones humanas:** aprobar cada cierre con reservas documentadas y ordenar los commits con preparación explícita de archivos.
+
+### Flujo 5 — Despliegue y evaluación de IA
+
+- **Herramienta y modelo:** Claude Code, `claude-sonnet-5-5`; Ollama local (`qwen2.5:3b-instruct`, `qwen3:8b`) y OpenRouter (modelos gratuitos) como **generadores evaluados**, no como herramientas de desarrollo; Docker Compose, Caddy y Amazon EC2 para la demostración.
+- **Contexto proporcionado:** el contrato interno de generación (campos cerrados, sin datos personales), las reglas de la IA del producto (todo apoyado en los registros; sin contenido parcial si falla) y, para el despliegue, la especificación DEPLOY-T1 con los datos de la instancia existente.
+- **Prompts representativos:** Prompt 34 (evaluar Ollama con datos ficticios por etapas, sin extrapolar tasas), y los originales parciales del Prompt 43 («usa entonces openrouter que es gratuito», «no hagas test, implementa enseguida») y del Prompt 44 («pero subelo!! conectalo a mi EC2, a mi IP, despliegalo, no eso de localhost»).
+- **Resultado:** Ollama experimental y no apto para uso habitual (1 de 5 y 3 de 5 informes aceptados por el validador, muestras exploratorias); adaptador de OpenRouter detrás de la misma interfaz, con lista de hasta tres modelos; demostración en EC2 con PostgreSQL, FastAPI y Caddy con HTTPS en `https://54-210-163-251.sslip.io`, con persistencia y verificaciones.
+- **Decisiones y correcciones humanas:** decidió usar OpenRouter solo con datos ficticios; abrió los puertos 80 y 443 del grupo de seguridad (la IA no tenía credenciales de AWS y una consulta que buscaba credenciales en la instancia fue **denegada**, sin forzarla); confirmó que los informes con IA debían funcionar en la demostración aunque la especificación de despliegue pedía desactivarlos.
+- **Defectos y límites reales:** los modelos con razonamiento agotaban el tope de tokens sin devolver contenido (se subió el tope y se pidió esfuerzo de razonamiento bajo); OpenRouter admite como máximo tres modelos por petición; la cuenta gratuita permite 50 peticiones diarias y las pruebas la agotaron; Let's Encrypt rechazó el nombre DNS de EC2 (se usó `sslip.io`); al sustituir la carpeta del cliente en el servidor, Caddy sirvió una carpeta vacía hasta reiniciarlo.
+
+---
+
 ## Índice
 
 0. [Herramientas, modelos y contexto](#0-herramientas-modelos-y-contexto)
@@ -17,6 +72,8 @@ Este documento registra cómo se usó la IA para construir SMARTWORK: qué herra
 10. [Entrega 2: implementación asistida por IA](#10-entrega-2-implementación-asistida-por-ia)
 11. [Cierre del MVP: M4, M5 y preparación de la entrega](#11-cierre-del-mvp-m4-m5-y-preparación-de-la-entrega)
 12. [Límites del uso de IA generativa en este proyecto](#12-límites-del-uso-de-ia-generativa-en-este-proyecto)
+
+Resumen inicial: [cinco flujos de trabajo representativos](#resumen-ejecutivo-cinco-flujos-de-trabajo-representativos). Entradas de la gestión del equipo, OpenRouter, el despliegue en EC2 y la auditoría final: Prompts 42 a 45 (sección 11).
 
 ---
 
@@ -563,6 +620,41 @@ Continúa la numeración de la sección 10 y cubre, en orden cronológico, M1 (c
 - **Resultado:** commit del rediseño y commit de documentación local; instalación limpia y recorrido real verificados en un clon con PostgreSQL desechable (ver README, sección 1.4). El generador simulado no se presenta como inteligencia artificial.
 - **Decisión humana:** pendiente de revisión; el push y la publicación no están autorizados todavía.
 
+### Prompt 42 — Gestión del equipo por el supervisor (M1-11 a M1-13)
+
+- **Clasificación:** PROMPT ORIGINAL (fragmento literal de un mensaje más largo) y RECONSTRUCCIÓN DOCUMENTAL del resto. **Fecha:** 2026-11-19 y 2026-12-09 · **Herramienta:** Claude Code
+- **Cita literal:** «sabes que faltó... el poder agregar usuarios al equipo, el poder crear usuarios».
+- **Prompt (resumen fiel):** antes de desplegar, añadir la posibilidad de crear usuarios y agregarlos al equipo. Como cambia una decisión confirmada de M1 (provisión solo por CLI, sin panel de administración), la IA **presentó primero el cambio y su impacto** (`CLAUDE.md`, sección 8) y ofreció tres opciones.
+- **Resultado:** M1-11 a M1-13 (crear un colaborador en su equipo, emitir su código de primer acceso una sola vez y finalizar su pertenencia), pantalla «Gestión del equipo» en Flutter, contrato en `docs/api/m1-acceso-usuarios-equipos.md` y ADR-002 (sección 20); reutiliza los casos de uso de provisión con el rol de provisión de privilegios mínimos. Pruebas: 9 de backend y 8 de Flutter.
+- **Decisiones humanas:** eligió la pantalla para el supervisor y exactamente tres funciones (crear colaborador, emitir código, finalizar pertenencia); **excluyó** crear equipos y supervisores.
+- **Error de la IA, corregido (defecto real, 2026-12-09):** había puesto los endpoints nuevos bajo `/equipo/integrantes`, la ruta de solo lectura de M4-05; una regresión focalizada falló porque ese método ya no respondía 405. Se movieron a `/gestion-equipo/integrantes`, se actualizaron contrato, cliente y pruebas y se volvió a desplegar.
+
+### Prompt 43 — Integración con OpenRouter para los informes
+
+- **Clasificación:** PROMPT ORIGINAL (fragmentos literales) y RECONSTRUCCIÓN DOCUMENTAL del resto. **Fecha:** 2026-11-19 · **Herramienta:** Claude Code
+- **Cita literal:** «usa entonces openrouter que es gratuito» · «no hagas test, implementa enseguida» · «haz esto funcional lo de openrouter del modelo free, recuerda que en informes eso funcione correctamente».
+- **Prompt (resumen fiel):** que los informes de M5 muestren una narrativa real en lugar de fallar, usando OpenRouter con un modelo gratuito.
+- **Resultado:** `generador_openrouter.py` detrás de `GeneradorDeTexto`: destino fijo con TLS, clave solo en el entorno, validación del dominio siempre, desactivado por defecto y solo en desarrollo o pruebas; lista de hasta tres modelos tras medir la aceptación del validador por modelo. Se registró en ADR-003 (sección 21) como `[CONFIRMADO]` solo para desarrollo y datos ficticios, **sin autorizar datos reales**.
+- **Decisiones humanas:** usar OpenRouter; no hacer pruebas de suite en el momento (la IA se limitó a comprobaciones reales sobre datos ficticios y añadió después 26 pruebas del adaptador sin red).
+- **Hallazgos de la IA:** los modelos con razonamiento agotaban 1024 tokens sin dar contenido; OpenRouter limita la lista a tres modelos; la cuenta gratuita tiene un tope de 50 peticiones diarias, agotado por las propias pruebas. La clave se compartió en la conversación: se avisó de que debe revocarse.
+
+### Prompt 44 — Despliegue de la demostración en Amazon EC2 (DEPLOY-T1)
+
+- **Clasificación:** RECONSTRUCCIÓN DOCUMENTAL de la especificación y PROMPT ORIGINAL de fragmentos de las instrucciones posteriores. **Fecha:** 2026-11-19 · **Herramienta:** Claude Code
+- **Cita literal:** «Ejecutar el despliegue ahora, no limitarse a preparar un plan.» · «pero subelo!! conectalo a mi EC2, a mi IP, despliegalo, no eso de localhost».
+- **Prompt (resumen fiel):** desplegar en una instancia EC2 existente con Docker Compose, PostgreSQL con volumen persistente, FastAPI, Flutter Web y Caddy, con datos ficticios, sin RDS ni nuevas instancias, sin copiar el `.env` de desarrollo, sin desactivar cookies seguras, CSRF ni `Origin`, y verificando con pruebas mínimas.
+- **Resultado:** `backend/Dockerfile`, `deploy/` (Compose, Caddyfile, inicialización de roles y plantillas sin secretos), guía `docs/operacion/despliegue-ec2.md` y la demostración en `https://54-210-163-251.sslip.io` con las verificaciones del README (secciones 1.7 y 2.6).
+- **Decisiones humanas:** abrir los puertos 80 y 443 en el grupo de seguridad; aceptar `sslip.io` como nombre; activar OpenRouter en la demostración pese a que la especificación pedía la IA desactivada.
+- **Hallazgos de la IA:** `smartwork.pem` estaba sin seguimiento y sin regla de exclusión (se añadió `*.pem` a `.gitignore` antes de operar); Let's Encrypt rechaza los nombres de AWS; la IA no intentó obtener credenciales de AWS por otra vía.
+
+### Prompt 45 — Auditoría, consolidación y cierre de la entrega final
+
+- **Clasificación:** PROMPT ORIGINAL (fragmento literal) y RECONSTRUCCIÓN DOCUMENTAL del resto. **Fecha:** 2026-12-09 · **Herramienta:** Claude Code
+- **Cita literal:** «Dejar la rama `final-project-eq` lista para su evaluación académica» · «No agregues funcionalidades, dependencias ni infraestructura nueva.»
+- **Prompt (resumen fiel):** auditar el estado real, actualizar el README y este registro sin inventar evidencias, identificar las pruebas existentes, revisar la seguridad antes de publicar (incluido el historial), preparar commits locales y recomendar el push sin publicarlo.
+- **Resultado:** README final, resumen ejecutivo de este registro, pruebas focalizadas del código posterior a la última regresión completa, revisión de secretos y commits locales. Ver el informe de cierre.
+- **Decisión humana:** pendiente de la persona responsable (autorizar el push).
+
 ---
 
 ## 12. Límites del uso de IA generativa en este proyecto
@@ -579,4 +671,4 @@ Continúa la numeración de la sección 10 y cubre, en orden cronológico, M1 (c
 - Las cifras de pruebas citadas provienen de los documentos y commits del repositorio; las que constan solo en un informe de la sesión se señalan como tales.
 - ChatGPT se usó de forma complementaria sin registro de modelo ni de prompts: no se reconstruyen.
 
-**Límites de la IA del producto (M5).** Un modelo de lenguaje puede afirmar lo que el registro no dice, valorar a una persona, citar o convertir en hechos las instrucciones escritas en un texto libre y redactar con torpeza; el validador determinista (estructura, referencias, cifras, fechas y contenido no admitido) **no** garantiza fidelidad ni ausencia de valoraciones. En la evaluación parcial con datos ficticios, con `qwen2.5:3b-instruct` 1 de 5 informes individuales fue aceptado y con `qwen3:8b`, 3 de 5, tardando de 155 a 285 segundos cada uno: **muestras exploratorias que no permiten extrapolar tasas de éxito**. Por eso la narrativa de IA es experimental, está desactivada por defecto y no se autoriza el uso de datos laborales reales con un modelo de lenguaje (ver [README](readme.md#15-inteligencia-artificial-en-m5) y [matriz de M5](docs/evidencia/matriz-trazabilidad-m5.md)). El generador simulado no es un modelo de lenguaje, y Amazon Bedrock y AWS Lambda son una arquitectura futura aplazada de la que no se ha configurado nada.
+**Límites de la IA del producto (M5).** Un modelo de lenguaje puede afirmar lo que el registro no dice, valorar a una persona, citar o convertir en hechos las instrucciones escritas en un texto libre y redactar con torpeza; el validador determinista (estructura, referencias, cifras, fechas y contenido no admitido) **no** garantiza fidelidad ni ausencia de valoraciones. En la evaluación parcial con datos ficticios, con `qwen2.5:3b-instruct` 1 de 5 informes individuales fue aceptado y con `qwen3:8b`, 3 de 5, tardando de 155 a 285 segundos cada uno: **muestras exploratorias que no permiten extrapolar tasas de éxito**. Por eso la narrativa de IA es experimental, está desactivada por defecto y no se autoriza el uso de datos laborales reales con un modelo de lenguaje (ver [README](readme.md#15-inteligencia-artificial-en-m5) y [matriz de M5](docs/evidencia/matriz-trazabilidad-m5.md)). OpenRouter (modelos gratuitos, solo con datos ficticios, Prompt 43) comparte esos límites: sus cuotas diarias son compartidas y pueden agotarse, y el informe falla entonces de forma explícita; la clave compartida en la conversación debe revocarse y sustituirse. El generador simulado no es un modelo de lenguaje, y Amazon Bedrock y AWS Lambda son una arquitectura futura aplazada de la que no se ha configurado nada.

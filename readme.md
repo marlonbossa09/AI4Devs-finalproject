@@ -2,7 +2,7 @@
 
 > Plataforma web para registrar y consultar bitácoras laborales: qué se planea hacer, qué se hizo realmente, qué quedó pendiente y qué bloqueos hubo.
 
-**Estado (2026-11-19).** Los cinco módulos del MVP (M1 a M5) están implementados con **Flutter Web, FastAPI y PostgreSQL** y tienen cierre técnico documentado, y la interfaz usa un sistema visual unificado (rediseño UX-T1 a UX-T9). **No está habilitado para producción** y no hay despliegue. La generación de narrativa con IA de M5 es **experimental y está desactivada por defecto**; el proveedor local (Ollama) no está validado para uso habitual y no se han autorizado datos laborales reales con un LLM. Las reservas están en la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes).
+**Estado (2026-12-09).** Los cinco módulos del MVP (M1 a M5) están implementados con **Flutter Web, FastAPI y PostgreSQL** y tienen cierre técnico documentado; la interfaz usa un sistema visual unificado. Hay una **demostración desplegada en Amazon EC2 con Docker Compose y Caddy, con HTTPS: <https://54-210-163-251.sslip.io>**, con datos **ficticios** (las credenciales de evaluación se piden por un canal privado: [sección 1.6](#16-verificación-para-el-evaluador)). **No está habilitado para producción con datos reales.** La narrativa de IA de M5 es **experimental**: desactivada por defecto en el código, y activada solo en la demostración con **OpenRouter y modelos gratuitos** sobre datos ficticios (los datos salen del servidor hacia un tercero, con cuota diaria limitada y calidad sin garantías); Ollama local sigue sin validarse para uso habitual y no se han autorizado datos laborales reales con un LLM. Las reservas están en la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes).
 
 | Módulo | Estado | Matriz de trazabilidad |
 |---|---|---|
@@ -21,6 +21,8 @@
    - [1.3. Diseño y experiencia de usuario](#13-diseño-y-experiencia-de-usuario)
    - [1.4. Instrucciones de instalación y ejecución](#14-instrucciones-de-instalación-y-ejecución)
    - [1.5. Inteligencia artificial en M5](#15-inteligencia-artificial-en-m5)
+   - [1.6. Verificación para el evaluador](#16-verificación-para-el-evaluador)
+   - [1.7. Despliegue de la demostración (EC2)](#17-despliegue-de-la-demostración-ec2)
 2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
 3. [Modelo de datos](#3-modelo-de-datos)
 4. [Especificación de la API](#4-especificación-de-la-api)
@@ -49,11 +51,11 @@ SMARTWORK sustituye la comunicación informal de las actividades diarias por men
 
 ### **0.4. URL del proyecto:**
 
-No hay despliegue: el producto no está publicado. Se ejecuta en local siguiendo la [sección 1.4](#14-instrucciones-de-instalación-y-ejecución).
+**Demostración:** <https://54-210-163-251.sslip.io> (Amazon EC2, Docker Compose, Caddy con HTTPS; datos ficticios; credenciales por canal privado, ver [sección 1.6](#16-verificación-para-el-evaluador)). Es una demostración, **no un despliegue de producción**: ver la [sección 1.7](#17-despliegue-de-la-demostración-ec2) y la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes). Para ejecutarlo en local, seguir la [sección 1.4](#14-instrucciones-de-instalación-y-ejecución).
 
 ### 0.5. URL o archivo comprimido del repositorio
 
-<https://github.com/marlonbossa09/AI4Devs-finalproject>, rama **`final-project-eq`**. Es el repositorio del proyecto final del curso AI4Devs, cuyas plantillas oficiales (`readme.md` y `prompts.md`) estructuran esta documentación. SMARTWORK se documenta como un producto de software profesional.
+<https://github.com/marlonbossa09/AI4Devs-finalproject>, rama **`final-project-eq`** (<https://github.com/marlonbossa09/AI4Devs-finalproject/tree/final-project-eq>). Es el repositorio del proyecto final del curso AI4Devs, cuyas plantillas oficiales (`readme.md` y `prompts.md`) estructuran esta documentación. SMARTWORK se documenta como un producto de software profesional.
 
 **Entrega.** Según lo comunicado por la persona responsable: rama `final-project-eq`, plataforma Typeform y fecha límite del **9 de diciembre de 2026**. **Estos datos están pendientes de contraste con el enunciado oficial**, que no se encuentra en el repositorio; no se incluye ningún enlace al formulario.
 
@@ -93,7 +95,8 @@ Las 33 historias y sus 301 criterios de aceptación están en [docs/backlog/](do
 - Inicio y cierre de sesión con credenciales propias; sesiones revocables en el servidor, cookie `__Host-` y protección CSRF.
 - Pertenencia de cada persona a un único equipo con un único supervisor; historial de pertenencias con equipo y rol por intervalo de fechas laborales, y la política de **visibilidad histórica** (el equipo de un registro es el de su propietaria en esa fecha).
 - Provisión administrativa por la CLI del servidor (`backend/scripts/provision.py`): crear equipos y personas, registrar traslados y cambios de rol, finalizar pertenencias, cancelar o sustituir operaciones programadas y desactivar el acceso (baja lógica).
-- Primer acceso y recuperación con **código de un solo uso**, emitido por la CLI y canjeado en la aplicación; limitación de intentos fallidos de inicio de sesión con esperas crecientes (429).
+- **Gestión del equipo por el supervisor** (decisión del 2026-11-19, [contrato M1-11 a M1-13](docs/api/m1-acceso-usuarios-equipos.md)): crear colaboradores en su propio equipo, emitir su código de primer acceso (se muestra una sola vez) y finalizar su pertenencia. No crea equipos ni supervisores.
+- Primer acceso y recuperación con **código de un solo uso**, emitido por la CLI o por el supervisor y canjeado en la aplicación; limitación de intentos fallidos de inicio de sesión con esperas crecientes (429).
 - *Reservas:* el medio de entrega de los códigos y la verificación de identidad no están decididos (PA-12); no existe la reactivación de un acceso desactivado; el tope agregado de 100 fallos está diferido. Ver [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes).
 
 #### M2 — Registro diario
@@ -326,7 +329,7 @@ cd ..
 | Interfaz Flutter de informes | Implementada y probada |
 | Generador **simulado** (`INFORME_GENERADOR=simulado`) | Disponible solo para desarrollo y pruebas. **No es un modelo de lenguaje**: escribe plantillas fijas a partir de los hechos |
 | Ollama local (`INFORME_GENERADOR=ollama`) | **Experimental**, solo desarrollo local, con datos ficticios. Calidad **insuficiente para uso habitual** (evaluación parcial con muestras pequeñas: [plan de M5, sección 24](docs/backlog/tickets/m5-plan-implementacion.md)) |
-| OpenRouter (`INFORME_GENERADOR=openrouter`) | **Experimental**, solo desarrollo y **solo datos ficticios**: los datos **salen de la máquina** hacia un tercero. Modelo gratuito, clave en el entorno (nunca versionada). Calidad variable y sin garantías ([ADR-003, sección 21](docs/arquitectura/adr/ADR-003-integracion-de-ia.md)) |
+| OpenRouter (`INFORME_GENERADOR=openrouter`) | **Experimental**, solo desarrollo y demostración, **solo datos ficticios**: los datos **salen de la máquina** hacia un tercero. Lista de hasta tres modelos gratuitos, clave en el entorno (nunca versionada). **Activo en la demostración desplegada** ([ADR-003, sección 21](docs/arquitectura/adr/ADR-003-integracion-de-ia.md)) |
 | Amazon Bedrock y AWS Lambda | **Arquitectura futura aplazada y no evaluada**: no se ha configurado ni usado nada de AWS ([ADR-003](docs/arquitectura/adr/ADR-003-integracion-de-ia.md)) |
 
 **Reglas vigentes.** La generación está **desactivada por defecto** (`INFORME_HABILITADO=false`): sin habilitarla no se envía ningún dato a ningún generador. El rango máximo es de 31 días, hay un máximo de 400 hechos por solicitud y no hay reintentos de validación (`INFORME_MAX_RANGE_DAYS`, `INFORME_MAX_HECHOS` e `INFORME_REINTENTOS_VALIDACION`). **No se autoriza el uso de datos laborales reales con un LLM.** Toda narrativa se valida con comprobaciones deterministas (estructura, referencias, cifras, fechas y contenido no admitido), que **no** garantizan fidelidad, ausencia de valoraciones ni de órdenes citadas del texto libre.
@@ -340,7 +343,42 @@ INFORME_GENERADOR=simulado
 
 Con `APP_ENV=development` o `test`: el simulado se rechaza en cualquier otro entorno. Reiniciar FastAPI. Volver a `false` y `ninguno` al terminar. Las variables de Ollama (`INFORME_OLLAMA_URL`, `INFORME_OLLAMA_MODELO`, `INFORME_OLLAMA_TIMEOUT_SEGUNDOS` e `INFORME_OLLAMA_NUM_CTX`) existen como ejemplo comentado en la plantilla; no son necesarias para evaluar el proyecto y **no deben usarse con datos reales**.
 
+**Integración con OpenRouter (estado verificado el 2026-12-09).**
+
+- **Qué hace:** el adaptador (`backend/app/modulos/informes/generador_openrouter.py`) envía a `openrouter.ai`, por TLS verificado y con destino fijo, el contrato interno de campos cerrados (alias en lugar del nombre, sin identificadores ni datos de acceso) y recibe una narrativa que el dominio **vuelve a validar siempre** (cifras, referencias, fechas, sin valoraciones). Si el servicio falla o la narrativa no pasa la validación, el informe **no se genera** y no se muestra contenido parcial.
+- **Configuración:** `INFORME_HABILITADO=true`, `INFORME_GENERADOR=openrouter`, `INFORME_OPENROUTER_API_KEY` (secreto, solo en el entorno del servidor), `INFORME_OPENROUTER_MODELO` (hasta tres modelos gratuitos separados por comas, que OpenRouter prueba en orden) e `INFORME_OPENROUTER_TIMEOUT_SEGUNDOS`. Solo se admite con `APP_ENV=development` o `test`. Plantilla en `backend/.env.example` y `deploy/.env.server.example`.
+- **Modelos y fiabilidad medida:** con datos ficticios, `particle-ai/particle-1:free`, `baidu/ernie-5.5-flash-preview:free` y `nvidia/nemotron-3.5-super-vl:free` fueron aceptados por el validador 3 de 3 veces cada uno; el enrutador aleatorio `openrouter/free` falló alguna vez. Son **muestras pequeñas**: no permiten extrapolar tasas de éxito.
+- **Cuotas:** una cuenta gratuita de OpenRouter admite **50 peticiones diarias a modelos gratuitos** (1000 con 10 créditos) y límites por minuto compartidos. Cada informe individual gasta una petición y cada informe del equipo, una por persona; con la cuota agotada los informes fallan hasta el reinicio diario (00:00 UTC) y la pantalla lo indica. Ocurrió durante las pruebas del 2026-11-19.
+- **Datos:** **solo ficticios**. Los datos laborales reales con un LLM siguen **no autorizados** (D-M5-08). Un modelo gratuito de un tercero puede registrar o reutilizar lo que recibe.
+- **Rotación de la clave:** la clave se utilizó durante el desarrollo y se compartió en una conversación; **debe revocarse y sustituirse** tras la evaluación (ver la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes)).
+- **Pruebas:** `backend/tests/test_generador_openrouter.py` (adaptador con transporte simulado, sin red, y configuración) y verificación manual contra la demostración pública.
+
 **Limitaciones medidas.** La generación local con un modelo de 8 000 millones de parámetros en CPU tarda de 155 a 285 segundos por informe individual, y el consolidado hace una llamada por persona: el flujo HTTP síncrono resulta inviable en la práctica para ese caso. No hay colas ni ejecución asíncrona (los informes no se guardan). Detalle y resultados reales: [matriz de M5](docs/evidencia/matriz-trazabilidad-m5.md).
+
+### **1.6. Verificación para el evaluador:**
+
+**Credenciales.** **No se publican contraseñas en este repositorio.** Las cuentas de la demostración son ficticias: `supervisor.demo` (supervisor), `colaborador1.demo` y `colaborador2.demo` (colaboradores). Para obtener sus contraseñas, solicitarlas a la persona autora (Edwin Quintana) **por un canal privado** (mensaje directo o correo del propio proceso de entrega); se entregan individualmente y pueden rotarse al terminar la evaluación. Quien instale el proyecto en local genera las suyas con la semilla (sección 1.4, paso 5).
+
+**Recorrido de unos 15 minutos** sobre <https://54-210-163-251.sslip.io> (guion ampliado en la [guía de demostración](docs/operacion/guia-de-demostracion.md)):
+
+1. **Acceso y roles (M1):** iniciar sesión como `colaborador1.demo` (no ve Supervisión, Gestión del equipo ni Informe del equipo) y como `supervisor.demo` (sí los ve). Una contraseña errónea da un mensaje que no dice cuál campo falló.
+2. **Bitácora (M2):** en **Panel principal**, **Nueva actividad** (panel lateral): planificada (estado inicial Pendiente) y no planificada (estado y descripción obligatorios).
+3. **Seguimiento (M3):** en **Mi bitácora**, registrar un avance **Bloqueada** (exige motivo), escribir el resumen, **Cerrar jornada**, comprobar que no admite cambios, **Reabrir jornada** (exige motivo) y **Ver auditoría de la jornada**.
+4. **Equipo y supervisión (M4):** **Mi equipo** (lectura de la bitácora de un compañero, solo lectura), **Supervisión** (estado al corte y estado actual por separado) y, como supervisor, **Gestión del equipo** (crear un colaborador y ver su código de primer acceso una sola vez).
+5. **Informes (M5):** **Informe individual** e **Informe del equipo**: cifras CALCULADO, registros REGISTRADO y narrativa REDACTADO CON IA. **Puede fallar** por la cuota diaria de OpenRouter (sección 1.5): en ese caso la pantalla avisa de que el informe no pudo generarse, y es el comportamiento previsto.
+6. **Salud:** <https://54-210-163-251.sslip.io/health> y `/health/ready` (base de datos); `/docs` no se expone.
+
+**Verificación en local:** secciones 1.4 y 2.6 (comandos de instalación y de pruebas). **No introducir datos reales** en la demostración.
+
+### **1.7. Despliegue de la demostración (EC2):**
+
+Una sola instancia **Amazon EC2** (Amazon Linux 2023, 2 vCPU y unos 900 MB de RAM) con tres contenedores de **Docker Compose**: **PostgreSQL 17** (volumen persistente en el disco EBS de la instancia, sin publicar el 5432), **FastAPI** (sin publicar el 8000) y **Caddy**, que sirve el cliente Flutter compilado, hace de proxy de `/api` y `/health` y gestiona el **HTTPS**. Sin RDS, ECS, Kubernetes ni CI/CD. La base es `smartwork_demo`, con migraciones hasta la 0018 y tres roles de privilegios mínimos; la cookie de sesión conserva `__Host-`, `Secure`, `HttpOnly` y `SameSite=Strict`, así que la aplicación solo funciona por HTTPS.
+
+- **Nombre y certificado:** Let's Encrypt rechaza los nombres `ec2-*.compute-1.amazonaws.com`; se usa `54-210-163-251.sslip.io`, un servicio público de DNS de terceros que resuelve a la IP. Para algo más serio hace falta un dominio propio.
+- **Configuración y secretos:** `/opt/smartwork/.env` (permisos 600, generado en el servidor y no versionado); en el repositorio solo hay plantillas (`deploy/.env.server.example`).
+- **Archivos:** `backend/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/initdb/` y `deploy/publico/`. Operación (iniciar, detener, respaldar, restaurar, actualizar y diagnosticar) en [docs/operacion/despliegue-ec2.md](docs/operacion/despliegue-ec2.md).
+- **Estado verificado el 2026-12-09:** HTTPS válido, `/health/ready` correcto, inicio de sesión de las cuentas ficticias, permisos por rol, informe del equipo con OpenRouter (HTTP 200) y persistencia de la base tras semanas de funcionamiento y varias recreaciones de contenedores.
+- **Limitaciones:** demostración sin copias de seguridad automáticas, sin observabilidad ni alta disponibilidad; el SSH (22) está abierto a Internet en el grupo de seguridad y conviene limitarlo a una IP administrativa.
 
 ---
 
@@ -367,7 +405,7 @@ flowchart TB
     PIA["Interfaz de generación de narrativa"]
   end
   DB[("PostgreSQL")]
-  IA["Generador opcional<br/>simulado (pruebas), Ollama local (experimental)<br/>Bedrock y Lambda: futuro aplazado"]
+  IA["Generador opcional<br/>simulado (pruebas), Ollama local y OpenRouter (experimentales)<br/>Bedrock y Lambda: futuro aplazado"]
 
   WEB -->|"HTTPS, cookie de sesión"| API
   API --> MOD
@@ -405,22 +443,24 @@ flowchart TB
 │   │   ├── seguridad/           Argon2id, sesiones y token CSRF, verificación del origen
 │   │   ├── compartido/          Política de acceso y visibilidad, auditoría, idempotencia, fechas
 │   │   ├── provision/           CLI de provisión oficial (M1)
-│   │   └── modulos/             acceso, bitacoras, auditoria, consulta (M4) e informes (M5)
+│   │   └── modulos/             acceso, bitacoras, auditoria, consulta (M4), gestion (M1-11 a M1-13) e informes (M5)
+│   ├── Dockerfile               Imagen del backend (la usa deploy/)
 │   ├── migrations/versions/     0001 a 0018 (SQL escrito a mano)
 │   ├── scripts/                 provision.py, seed_dev.py y crear_cuentas.py (desarrollo), provision_db.sql,
 │   │                            provision_rol_de_provision.sql, verificar_datos.py, lista_contrasenas.py
 │   └── tests/                   Integración sobre PostgreSQL real y extremo a extremo
+├── deploy/                      Docker Compose, Caddy y plantillas de la demostración en EC2 (sin secretos)
 └── frontend/                    Flutter Web, Riverpod y Dio
     └── lib/
         ├── config/  core/       URL de la API, red, errores, tema, diseño y widgets reutilizables
-        └── features/            auth, logbook, team, supervision y reports
+        └── features/            auth, logbook, team, team_admin, supervision y reports
 ```
 
 El frontend sigue una arquitectura limpia por funcionalidad: `presentation` depende de `domain`, `data` implementa el contrato de `domain`, y `domain` no importa Flutter ni Dio. El código y los identificadores del frontend están en inglés; los campos JSON conservan los nombres en español de los contratos.
 
 ### **2.4. Infraestructura y despliegue**
 
-El despliegue **no está decidido** (decisión DT-07) ni realizado. Las condiciones que el diseño ya impone son un único origen para la aplicación y la API detrás de un proxy inverso, HTTPS en todo el tráfico y un reloj sincronizado en el servidor:
+La **demostración** está desplegada en una instancia EC2 con Docker Compose (sección 1.7). El despliegue **de producción** no está decidido (decisión DT-07) ni realizado. Las condiciones que el diseño ya impone son un único origen para la aplicación y la API detrás de un proxy inverso, HTTPS en todo el tráfico y un reloj sincronizado en el servidor:
 
 ```mermaid
 flowchart LR
@@ -467,18 +507,23 @@ En local, FastAPI sirve el cliente compilado y la API desde un único origen, qu
 
 ### **2.6. Tests**
 
-Resultados de las **ejecuciones documentadas** (no se repitieron para redactar este README). Las de backend usan PostgreSQL real desechable; las de Flutter usan repositorios en memoria que imitan al servidor, por lo que **no sustituyen** a la integración real.
+Resultados de las **ejecuciones documentadas**. Las de backend usan PostgreSQL real desechable; las de Flutter usan repositorios en memoria que imitan al servidor, por lo que **no sustituyen** a la integración real.
 
-| Verificación | Resultado | Fecha y origen |
-|---|---|---|
-| Backend (`pytest`, suite completa) | **3139 superadas y 13 omitidas, 0 fallos.** Las omitidas son pruebas de Ollama real (que requieren una variable explícita) y una omisión previa conocida | 2026-11-19, cierre de M5 ([matriz de M5](docs/evidencia/matriz-trazabilidad-m5.md)) |
-| Frontend (`flutter test`) | **1062 superadas** (repositorios en memoria) | 2026-11-19, validación del rediseño visual (una sola ejecución completa) |
-| Frontend, ejecución focalizada posterior | **149 superadas** (Mi bitácora, resumen, cierre, Mi equipo y Supervisión, pruebas generales) | 2026-11-19 |
-| `flutter analyze` | Sin incidencias | 2026-11-19 |
-| Instalación limpia y recorrido real | Migraciones hasta 0018, semilla y 35 comprobaciones HTTP de M1 a M5 superadas con FastAPI y PostgreSQL desechable; recorrido en Chrome de ambos roles | 2026-11-19, ver sección 1.4 |
-| Migración actual | **0018** | `alembic heads` |
+| Nivel | Qué cubre | Resultado | Fecha y origen |
+|---|---|---|---|
+| **Unitarias y de reglas** (backend, `pytest`) | Reglas puras, adaptadores con transporte simulado (Ollama, OpenRouter), validación de narrativa, línea temporal de pertenencias | Incluidas en la suite completa de backend | ver siguiente fila |
+| **Integración** (backend, `pytest` con PostgreSQL y FastAPI reales) | Esquema y restricciones, autenticación, CSRF y origen, M1 a M5, concurrencia, atomicidad; 77 archivos de prueba | **3139 superadas y 13 omitidas, 0 fallos** (las omitidas son pruebas de Ollama real, que requieren una variable explícita, y una omisión previa conocida) | 2026-11-19, cierre de M5 ([matriz de M5](docs/evidencia/matriz-trazabilidad-m5.md)) |
+| Integración, **ejecución focalizada** tras la gestión del equipo y OpenRouter | `test_gestion_equipo_api` (9 pruebas) y `test_generador_openrouter` (26 pruebas), más una regresión de los módulos tocados | Gestión del equipo y OpenRouter: **35 superadas**. Resto de la ejecución (errores, métodos HTTP, salud, Ollama, informes HTTP, extremo a extremo, integrantes y cliente web): **518 superadas, 1 omitida y 1 fallo que reveló un defecto real**: las nuevas rutas compartían ruta con M4-05 y rompían su garantía de solo lectura (405). Se movieron a `/api/v1/gestion-equipo/…`; tras la corrección, gestión, integrantes y métodos HTTP: **414 superadas, 0 fallos** | 2026-12-09 |
+| **Widgets de Flutter** (repositorios en memoria, diseño responsive) | Pantallas, navegación, permisos, formularios, estados, accesibilidad y desbordes a 1400, 900 y 400 px | **1062 superadas** (suite completa), **149 superadas** en la ejecución focalizada posterior y **8 nuevas** de la gestión del equipo | 2026-11-19 y 2026-12-09 |
+| `flutter analyze` | Análisis estático del cliente | Sin incidencias | 2026-12-09 |
+| **Extremo a extremo automatizado** | `backend/tests/test_e2e_flujo.py`: un servidor uvicorn REAL en otro proceso; un colaborador inicia sesión, consulta, abre y planifica, y todo sigue ahí tras **reiniciar el servidor**; también `test_traslado_e2e.py` y `test_informes_http_real.py` | `test_e2e_flujo` superada en la ejecución focalizada de hoy; los otros dos, en la suite completa del 2026-11-19 | 2026-12-09 |
+| **Extremo a extremo manual** (Chrome real, FastAPI y PostgreSQL) | Recorridos de M2 y M3, M4, informes de M5 y, el 2026-11-19, una instalación limpia con las 35 comprobaciones HTTP de M1 a M5 y ambos roles en el navegador | Superados (detalle en las matrices y en la sección 1.4) | 2026-11-11 a 2026-11-19 |
+| **Demostración desplegada** (HTTPS público) | Salud, cliente servido, `/docs` bloqueado, HTTP→HTTPS, inicio de sesión de ambos roles, 403 al colaborador en la gestión del equipo, 405 en la ruta de lectura de M4-05, Mi equipo e informe del equipo con OpenRouter | Superado (el informe del equipo respondió 200 en 82 s) | 2026-12-09 |
+| Migración actual | **0018** | `alembic heads` | |
 
-Las pruebas de backend cubren esquema y restricciones, autenticación, CSRF y origen, M1 a M5 (provisión, acceso, bitácoras, cierre y reapertura, correcciones, auditoría, consulta histórica, supervisión, informes y adaptador local), concurrencia, atomicidad y arranque real con uvicorn. Las de Flutter cubren modelos, cliente HTTP, reglas puras, pantallas con repositorios falsos y diseño responsive (sin desbordes a 1400, 900 y 400 px, también con texto al 150 %).
+La suite completa de backend tarda unos 16 minutos y no se repitió para el cierre: la evidencia anterior corresponde al código entregado salvo los módulos de gestión del equipo y OpenRouter, que tienen sus propias pruebas focalizadas (arriba). Esto es una limitación declarada: la regresión completa posterior a esos módulos no se ejecutó.
+
+Las pruebas de backend cubren esquema y restricciones, autenticación, CSRF y origen, M1 a M5 (provisión, acceso, bitácoras, cierre y reapertura, correcciones, auditoría, consulta histórica, supervisión, informes y adaptadores de generación), concurrencia, atomicidad y arranque real con uvicorn. Las de Flutter cubren modelos, cliente HTTP, reglas puras, pantallas con repositorios falsos y diseño responsive.
 
 **Evidencia de extremo a extremo.** Recorridos reales en Chrome contra FastAPI y PostgreSQL desechable: M2 y M3 (cierre técnico del 2026-11-11), M4 (M4-T7 a M4-T9) y los informes de M5 (M5-T6, con el generador **simulado**, datos ficticios y bases desechables ya eliminadas). Detalle por criterio:
 
@@ -630,19 +675,27 @@ No hay pull requests abiertos ni documentados en este repositorio. El trabajo se
 
 | Módulo | Implementado y verificado | Reservas y pendiente |
 |---|---|---|
-| **M1** | Sesión y control de intentos, pertenencias e historial, visibilidad histórica, provisión por CLI, desactivación de acceso, códigos de primer acceso y recuperación, comprobación opcional de contraseñas comprometidas. **Cerrado técnicamente con reservas** | Medio de entrega de códigos y verificación de identidad (PA-12); reactivación de un acceso (sin regla); tope agregado de 100 fallos diferido; la matriz de M1 conserva el estado de su cierre y no está reconciliada con M4 ni M5 |
+| **M1** | Sesión y control de intentos, pertenencias e historial, visibilidad histórica, provisión por CLI, gestión del equipo por el supervisor, desactivación de acceso, códigos de primer acceso y recuperación, comprobación opcional de contraseñas comprometidas. **Cerrado técnicamente con reservas** | Medio de entrega de códigos y verificación de identidad (PA-12); reactivación de un acceso (sin regla); tope agregado de 100 fallos diferido; la matriz de M1 conserva el estado de su cierre y no está reconciliada con M4 ni M5 |
 | **M2** | Todo el alcance de M2. **Cerrado técnicamente** | Ninguna del alcance de M2 |
 | **M3** | Todo el alcance de M3 (cierre, reapertura, corrección, reactivación, marca de error, auditoría propia y del supervisor). **Cerrado técnicamente** | Ninguna del alcance de M3 |
 | **M4** | Lectura entre pares, histórico, supervisión, historial de actividad y auditoría del supervisor. **Cerrado con reservas** | Mejoras no bloqueantes y riesgos de volumen y despliegue de la [matriz de M4](docs/evidencia/matriz-trazabilidad-m4.md) |
-| **M5** | Núcleo determinista, API M5-01 y M5-02, interfaz de informes y adaptador local. **Cerrado técnicamente con reservas** (34 de 38 criterios implementados y probados y 4 parciales) | Calidad de la narrativa real insuficiente; D-M5-06 parcialmente abierta; P-14 pendiente de esquema; sin evaluación de Bedrock y Lambda; datos reales con un LLM no autorizados |
+| **M5** | Núcleo determinista, API M5-01 y M5-02, interfaz de informes y adaptadores de generación (Ollama local y OpenRouter, ambos experimentales). **Cerrado técnicamente con reservas** (34 de 38 criterios implementados y probados y 4 parciales) | Calidad de la narrativa real insuficiente; D-M5-06 parcialmente abierta; P-14 pendiente de esquema; sin evaluación de Bedrock y Lambda; datos reales con un LLM no autorizados |
 
 **Interfaz.** Las pantallas de M1 a M5 tienen el sistema visual unificado (UX-T1 a UX-T9) y «Nueva actividad» es un panel lateral; el rediseño no cambió contratos, reglas de negocio, permisos ni estados. Reservas de la interfaz: no se verificó el teclado virtual en móvil ni lectores de pantalla reales, y las capturas de tableta y móvil son parciales.
 
-**Producción: no habilitada.** No hay despliegue, ni HTTPS, ni gestión de secretos, ni observabilidad definida.
+**Producción: no habilitada.** Existe una **demostración pública con HTTPS** sobre una instancia pequeña y con datos ficticios (sección 1.7); no hay gestión de secretos de nivel productivo, copias de seguridad automáticas, observabilidad definida ni alta disponibilidad.
 
 ---
 
 ## 9. Limitaciones, reservas y decisiones pendientes
+
+**Demostración y seguridad operativa (2026-12-09).**
+
+- **Credenciales y rotación:** las contraseñas de las cuentas de demostración y la clave de OpenRouter se compartieron en conversaciones de trabajo y **no se han rotado**; además existe una cuenta de supervisor de administración con una contraseña corta. Antes de la evaluación deben **rotarse o eliminarse** y la clave de OpenRouter, **revocarse y sustituirse**. Nada de esto está en el repositorio ni en su historial (verificado con búsquedas en el árbol y en todo el historial de la clave de OpenRouter, claves privadas, la contraseña de administración y archivos `.pem`, `.env` o de respaldo).
+- **Servicios de terceros:** el nombre `sslip.io` (DNS) y OpenRouter (modelos gratuitos con cuota de 50 peticiones diarias) pueden dejar de funcionar sin aviso; los informes con IA dependen de ello.
+- **Instancia pequeña y SSH abierto:** unos 900 MB de RAM; el puerto 22 admite cualquier origen. Sin copias de seguridad automáticas (hay un procedimiento manual documentado).
+- **Contrato ampliado:** la gestión del equipo por el supervisor amplía la decisión A2 de ADR-002 (provisión solo por CLI); queda abierto el medio de entrega del código (PA-12).
+- **Regresión completa:** posterior a la gestión del equipo y OpenRouter solo se ejecutaron pruebas focalizadas (sección 2.6).
 
 **Inteligencia artificial (M5).**
 

@@ -54,7 +54,7 @@ sudo docker compose down             # quitar contenedores (el volumen se conser
 
 `sudo docker compose down -v` **borra la base de datos**: no usarlo salvo para reiniciar la demostración desde cero.
 
-**Actualizar la aplicación.** Compilar en local (`flutter build web --release` en `frontend/` y `docker build -t smartwork-backend:demo backend/`), subir `frontend/build/web` a `/opt/smartwork/web` y la imagen con `docker save smartwork-backend:demo | gzip | ssh … 'gunzip | sudo docker load'`, y ejecutar `sudo docker compose up -d` (y `run --rm migrate` si hay migraciones). Se compila en local porque la instancia tiene ~900 MB de RAM (se añadió 1 GB de swap).
+**Actualizar la aplicación.** Compilar en local (`flutter build web --release` en `frontend/` y `docker build -t smartwork-backend:demo backend/`), subir `frontend/build/web` a `/opt/smartwork/web` y la imagen con `docker save smartwork-backend:demo | gzip | ssh … 'gunzip | sudo docker load'`, y ejecutar `sudo docker compose up -d` (y `run --rm migrate` si hay migraciones). Si se sustituye la carpeta `web` entera, hay que reiniciar Caddy (`sudo docker compose restart caddy`), porque el contenedor sigue apuntando a la carpeta anterior; es más seguro copiar el contenido encima. Se compila en local porque la instancia tiene ~900 MB de RAM (se añadió 1 GB de swap).
 
 ## 5. Acceso público con HTTPS (vigente desde 2026-11-19)
 
