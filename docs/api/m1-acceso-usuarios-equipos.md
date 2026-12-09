@@ -248,9 +248,11 @@ Reúne el catálogo preliminar M1-02 (crear personas) y M1-04 (alta con primera 
 
 | Operación | Método y ruta | Quién | Efecto |
 |---|---|---|---|
-| M1-11 Crear un colaborador | `POST /api/v1/equipo/integrantes` con `nombre` e `identificador_acceso` | Supervisor con acceso efectivo, sobre **su** equipo | 201. Persona, identidad sin contraseña y pertenencia como **Colaborador** desde hoy (los campos de rol, equipo o fecha se rechazan: 400). Reutiliza M1-02b |
-| M1-12 Emitir el código de primer acceso | `POST /api/v1/equipo/integrantes/{persona_id}/codigo-primer-acceso` | Ídem, sobre un colaborador vigente de su equipo | 201 con `codigo` y `caduca_en`. **Se muestra una sola vez** (`Cache-Control: no-store`); solo se guarda su HMAC y uno nuevo invalida el pendiente. Reutiliza M1-03a |
-| M1-13 Finalizar la pertenencia | `POST /api/v1/equipo/integrantes/{persona_id}/finalizacion` | Ídem | 200 con `fecha_efectiva` (mañana: la finalización surte efecto en una fecha futura, CA-258; hasta entonces sigue siendo integrante). El historial se conserva. Reutiliza M1-06. No se puede finalizar a sí mismo |
+| M1-11 Crear un colaborador | `POST /api/v1/gestion-equipo/integrantes` con `nombre` e `identificador_acceso` | Supervisor con acceso efectivo, sobre **su** equipo | 201. Persona, identidad sin contraseña y pertenencia como **Colaborador** desde hoy (los campos de rol, equipo o fecha se rechazan: 400). Reutiliza M1-02b |
+| M1-12 Emitir el código de primer acceso | `POST /api/v1/gestion-equipo/integrantes/{persona_id}/codigo-primer-acceso` | Ídem, sobre un colaborador vigente de su equipo | 201 con `codigo` y `caduca_en`. **Se muestra una sola vez** (`Cache-Control: no-store`); solo se guarda su HMAC y uno nuevo invalida el pendiente. Reutiliza M1-03a |
+| M1-13 Finalizar la pertenencia | `POST /api/v1/gestion-equipo/integrantes/{persona_id}/finalizacion` | Ídem | 200 con `fecha_efectiva` (mañana: la finalización surte efecto en una fecha futura, CA-258; hasta entonces sigue siendo integrante). El historial se conserva. Reutiliza M1-06. No se puede finalizar a sí mismo |
+
+**Ruta propia.** Estas operaciones **no** comparten ruta con M4-05 (`GET /api/v1/equipo/integrantes`), que sigue siendo de solo lectura y responde 405 a cualquier otro método (CA-131 y CA-194).
 
 **Errores.** `OPERACION_NO_PERMITIDA` (403) a quien no es supervisor con acceso efectivo; `RECURSO_NO_DISPONIBLE` (404) para una persona inexistente, ajena o que no es colaboradora vigente de su equipo (la misma respuesta, sin revelar nada); `IDENTIFICADOR_DUPLICADO` (409); `PERTENENCIA_INVALIDA` (409); `ACCESO_DESACTIVADO_ADMINISTRATIVAMENTE` (409); `CAMPO_OBLIGATORIO` y `TEXTO_DEMASIADO_LARGO` (422); CSRF y origen como el resto de las escrituras (`SOLICITUD_INVALIDA`, 400).
 

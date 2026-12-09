@@ -20,7 +20,7 @@ class TeamAdminRemote {
 
   final ApiClient _client;
 
-  static const _base = '${AppConfig.apiPrefix}/equipo/integrantes';
+  static const _base = '${AppConfig.apiPrefix}/gestion-equipo/integrantes';
 
   /// M1-11. Returns the id of the new collaborator.
   Future<String> createCollaborator({required String name, required String accessId}) {

@@ -11,7 +11,7 @@ from app.compartido.dependencias import Operador, operador_que_modifica
 from app.db import get_db
 from app.modulos.gestion import servicio
 
-router = APIRouter(prefix="/equipo", tags=["M1 Gestión del equipo"])
+router = APIRouter(prefix="/gestion-equipo", tags=["M1 Gestión del equipo"])
 
 SIN_CACHE = {"Cache-Control": "no-store"}
 
