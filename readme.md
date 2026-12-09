@@ -12,6 +12,7 @@
 | **M4** Consulta histórica y supervisión | Cerrado con reservas | [M4](docs/evidencia/matriz-trazabilidad-m4.md) |
 | **M5** Informes individuales y consolidados | Cerrado técnicamente con reservas | [M5](docs/evidencia/matriz-trazabilidad-m5.md) |
 
+**Credenciales de prueba se encuentran en el punto 1.6.)**
 ## Índice
 
 0. [Ficha del proyecto](#0-ficha-del-proyecto)
