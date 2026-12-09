@@ -2,7 +2,7 @@
 
 > Plataforma web para registrar y consultar bitácoras laborales: qué se planea hacer, qué se hizo realmente, qué quedó pendiente y qué bloqueos hubo.
 
-**Estado (2026-12-09).** Los cinco módulos del MVP (M1 a M5) están implementados con **Flutter Web, FastAPI y PostgreSQL** y tienen cierre técnico documentado; la interfaz usa un sistema visual unificado. Hay una **demostración desplegada en Amazon EC2 con Docker Compose y Caddy, con HTTPS: <https://54-210-163-251.sslip.io>**, con datos **ficticios** (las credenciales de evaluación se piden por un canal privado: [sección 1.6](#16-verificación-para-el-evaluador)). **No está habilitado para producción con datos reales.** La narrativa de IA de M5 es **experimental**: desactivada por defecto en el código, y activada solo en la demostración con **OpenRouter y modelos gratuitos** sobre datos ficticios (los datos salen del servidor hacia un tercero, con cuota diaria limitada y calidad sin garantías); Ollama local sigue sin validarse para uso habitual y no se han autorizado datos laborales reales con un LLM. Las reservas están en la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes).
+**Estado (2026-12-09).** Los cinco módulos del MVP (M1 a M5) están implementados con **Flutter Web, FastAPI y PostgreSQL** y tienen cierre técnico documentado; la interfaz usa un sistema visual unificado. Hay una **demostración desplegada en Amazon EC2 con Docker Compose y Caddy, con HTTPS: <https://54-210-163-251.sslip.io>**, con datos **ficticios** (credenciales de evaluación de prueba en la [sección 1.6](#16-verificación-para-el-evaluador)). **No está habilitado para producción con datos reales.** La narrativa de IA de M5 es **experimental**: desactivada por defecto en el código, y activada solo en la demostración con **OpenRouter y modelos gratuitos** sobre datos ficticios (los datos salen del servidor hacia un tercero, con cuota diaria limitada y calidad sin garantías); Ollama local sigue sin validarse para uso habitual y no se han autorizado datos laborales reales con un LLM. Las reservas están en la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes).
 
 | Módulo | Estado | Matriz de trazabilidad |
 |---|---|---|
@@ -51,7 +51,7 @@ SMARTWORK sustituye la comunicación informal de las actividades diarias por men
 
 ### **0.4. URL del proyecto:**
 
-**Demostración:** <https://54-210-163-251.sslip.io> (Amazon EC2, Docker Compose, Caddy con HTTPS; datos ficticios; credenciales por canal privado, ver [sección 1.6](#16-verificación-para-el-evaluador)). Es una demostración, **no un despliegue de producción**: ver la [sección 1.7](#17-despliegue-de-la-demostración-ec2) y la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes). Para ejecutarlo en local, seguir la [sección 1.4](#14-instrucciones-de-instalación-y-ejecución).
+**Demostración:** <https://54-210-163-251.sslip.io> (Amazon EC2, Docker Compose, Caddy con HTTPS; datos ficticios; credenciales de prueba en la [sección 1.6](#16-verificación-para-el-evaluador)). Es una demostración, **no un despliegue de producción**: ver la [sección 1.7](#17-despliegue-de-la-demostración-ec2) y la [sección 9](#9-limitaciones-reservas-y-decisiones-pendientes). Para ejecutarlo en local, seguir la [sección 1.4](#14-instrucciones-de-instalación-y-ejecución).
 
 ### 0.5. URL o archivo comprimido del repositorio
 
@@ -357,11 +357,19 @@ Con `APP_ENV=development` o `test`: el simulado se rechaza en cualquier otro ent
 
 ### **1.6. Verificación para el evaluador:**
 
-**Credenciales.** **No se publican contraseñas en este repositorio.** Las cuentas de la demostración son ficticias: `supervisor.demo` (supervisor), `colaborador1.demo` y `colaborador2.demo` (colaboradores). Para obtener sus contraseñas, solicitarlas a la persona autora (Edwin Quintana) **por un canal privado** (mensaje directo o correo del propio proceso de entrega); se entregan individualmente y pueden rotarse al terminar la evaluación. Quien instale el proyecto en local genera las suyas con la semilla (sección 1.4, paso 5).
+**Credenciales de evaluación (solo de prueba).** Son cuentas **ficticias** creadas exclusivamente para revisar la demostración, sin datos ni personas reales, en un equipo propio («Equipo Evaluación»). Solo funcionan en <https://54-210-163-251.sslip.io> y se desactivarán o se cambiarán al terminar la evaluación.
+
+| Usuario | Rol | Contraseña |
+|---|---|---|
+| `evaluador.supervisor` | supervisor | `agfy-ivUpqPWKuQm9l0FXFPz` |
+| `evaluador.colaborador1` | colaborador | `a72h1HpJ_znQzexQjqnXX6Es` |
+| `evaluador.colaborador2` | colaborador | `7YfSVq6nTLCauZeXrNctqzoO` |
+
+El «Equipo Evaluación» empieza **sin actividades**: quien evalúa crea las suyas siguiendo el recorrido. Estas contraseñas no dan acceso a nada fuera de la demostración y **no corresponden a ninguna cuenta de administración ni a datos reales**. Las cuentas de demostración anteriores (`supervisor.demo`, `colaborador1.demo`, `colaborador2.demo`) existen en otro equipo con 60 días de historial ficticio y **no se publican**. Quien instale el proyecto en local genera sus propias contraseñas con la semilla (sección 1.4, paso 5).
 
 **Recorrido de unos 15 minutos** sobre <https://54-210-163-251.sslip.io> (guion ampliado en la [guía de demostración](docs/operacion/guia-de-demostracion.md)):
 
-1. **Acceso y roles (M1):** iniciar sesión como `colaborador1.demo` (no ve Supervisión, Gestión del equipo ni Informe del equipo) y como `supervisor.demo` (sí los ve). Una contraseña errónea da un mensaje que no dice cuál campo falló.
+1. **Acceso y roles (M1):** iniciar sesión como `evaluador.colaborador1` (no ve Supervisión, Gestión del equipo ni Informe del equipo) y como `evaluador.supervisor` (sí los ve). Una contraseña errónea da un mensaje que no dice cuál campo falló.
 2. **Bitácora (M2):** en **Panel principal**, **Nueva actividad** (panel lateral): planificada (estado inicial Pendiente) y no planificada (estado y descripción obligatorios).
 3. **Seguimiento (M3):** en **Mi bitácora**, registrar un avance **Bloqueada** (exige motivo), escribir el resumen, **Cerrar jornada**, comprobar que no admite cambios, **Reabrir jornada** (exige motivo) y **Ver auditoría de la jornada**.
 4. **Equipo y supervisión (M4):** **Mi equipo** (lectura de la bitácora de un compañero, solo lectura), **Supervisión** (estado al corte y estado actual por separado) y, como supervisor, **Gestión del equipo** (crear un colaborador y ver su código de primer acceso una sola vez).
@@ -691,7 +699,7 @@ No hay pull requests abiertos ni documentados en este repositorio. El trabajo se
 
 **Demostración y seguridad operativa (2026-12-09).**
 
-- **Credenciales y rotación:** las contraseñas de las cuentas de demostración y la clave de OpenRouter se compartieron en conversaciones de trabajo y **no se han rotado**; además existe una cuenta de supervisor de administración con una contraseña corta. Antes de la evaluación deben **rotarse o eliminarse** y la clave de OpenRouter, **revocarse y sustituirse**. Nada de esto está en el repositorio ni en su historial (verificado con búsquedas en el árbol y en todo el historial de la clave de OpenRouter, claves privadas, la contraseña de administración y archivos `.pem`, `.env` o de respaldo).
+- **Credenciales y rotación:** las **únicas** contraseñas publicadas en este repositorio son las de las tres cuentas de evaluación ficticias de la [sección 1.6](#16-verificación-para-el-evaluador), publicadas a propósito porque la entrega exige credenciales de prueba; deben desactivarse o cambiarse al terminar la evaluación. Las contraseñas de las cuentas de demostración anteriores y la clave de OpenRouter se compartieron en conversaciones de trabajo y **no se han rotado**; además existe una cuenta de supervisor de administración con una contraseña corta. Deben **rotarse o eliminarse**, y la clave de OpenRouter, **revocarse y sustituirse**. Ninguna de ellas está en el repositorio ni en su historial (verificado con búsquedas en el árbol y en todo el historial de la clave de OpenRouter, claves privadas, la contraseña de administración y archivos `.pem`, `.env` o de respaldo).
 - **Servicios de terceros:** el nombre `sslip.io` (DNS) y OpenRouter (modelos gratuitos con cuota de 50 peticiones diarias) pueden dejar de funcionar sin aviso; los informes con IA dependen de ello.
 - **Instancia pequeña y SSH abierto:** unos 900 MB de RAM; el puerto 22 admite cualquier origen. Sin copias de seguridad automáticas (hay un procedimiento manual documentado).
 - **Contrato ampliado:** la gestión del equipo por el supervisor amplía la decisión A2 de ADR-002 (provisión solo por CLI); queda abierto el medio de entrega del código (PA-12).
